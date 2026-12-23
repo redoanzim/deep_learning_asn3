@@ -1,0 +1,11 @@
+model,number_of_images_predicted,feature_dimension,feature_layer,input_size,prediction_note,pca_variance_1,pca_variance_2,pca_variance_total,tsne_perplexity,umap_n_neighbors,umap_min_dist
+VGG16,31,512,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.17343977093696594,0.08460330963134766,0.2580430805683136,10,15,0.1
+VGG19,31,512,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.1458701193332672,0.0891030877828598,0.23497320711612701,10,15,0.1
+ResNet50,31,2048,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.09108299016952515,0.08928374946117401,0.18036673963069916,10,15,0.1
+ResNet101V2,31,2048,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.09700150042772293,0.07543637603521347,0.1724378764629364,10,15,0.1
+InceptionV3,31,2048,final convolutional feature maps + global average pooling,299,ImageNet labels; not direct campus waste-class accuracy,0.0942477360367775,0.06949170678853989,0.16373944282531738,10,15,0.1
+Xception,31,2048,final convolutional feature maps + global average pooling,299,ImageNet labels; not direct campus waste-class accuracy,0.09482232481241226,0.07409989088773727,0.16892221570014954,10,15,0.1
+MobileNet,31,1024,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.08568238466978073,0.07421647012233734,0.15989884734153748,10,15,0.1
+MobileNetV2,31,1280,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.09356763958930969,0.0736333355307579,0.1672009825706482,10,15,0.1
+DenseNet121,31,1024,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.14494964480400085,0.08538604527711868,0.23033568263053894,10,15,0.1
+EfficientNetB0,31,1280,final convolutional feature maps + global average pooling,224,ImageNet labels; not direct campus waste-class accuracy,0.09977232664823532,0.07416210323572159,0.1739344298839569,10,15,0.1

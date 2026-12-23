@@ -1,0 +1,295 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{enumitem}
+\graphicspath{{results/plots/}{results/}}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+        backgroundcolor=\color{gray!7},columns=fullflexible}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.12}
+
+\title{\textbf{Campus Waste Classification using Pre-trained CNN Models}\\
+\large ImageNet Zero-Shot Prediction and Feature-Embedding Analysis}
+\author{Student Name: \underline{\hspace{5cm}}\\
+Student ID: \underline{\hspace{5cm}}\\
+Course: Deep Neural Networks}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+This experiment evaluates ten TensorFlow/Keras convolutional neural network architectures on 31 campus waste images organized into five ground-truth folders: plastic, paper/cardboard, food/organic, metal/glass, and general/non-recyclable waste. Each model is used with ImageNet weights to obtain top-1 and top-5 predictions, and the global-average-pooled output of the final convolutional feature maps is extracted for PCA, t-SNE, and UMAP visualization. The experiment shows that pretrained ImageNet models can recognize some object-level concepts, such as ``plastic bag'' or ``water bottle,'' but their ImageNet labels are not direct campus waste-class predictions. Consequently, campus waste top-1/top-5 accuracy is not reported as if a formal mapping had been created. The embeddings are highly exploratory, and no two-dimensional projection should be interpreted as an accuracy result.
+\end{abstract}
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Waste segregation is a practical campus problem involving both object recognition and material/disposal knowledge. Deep CNNs pretrained on ImageNet learn general visual representations from more than 1,000 object classes. This assignment asks whether such representations transfer to a small collection of real campus waste images, and how consistently those representations organize images from the five waste categories.
+
+The experiment does not train or fine-tune a waste classifier. It therefore measures \emph{zero-shot transfer}: how pretrained ImageNet heads and pretrained visual features behave on images outside their original waste-specific domain.
+
+\subsection{Objectives}
+\begin{enumerate}[leftmargin=*]
+\item Collect and organize at least five images per waste category.
+\item Evaluate ten pretrained CNN models with ImageNet weights.
+\item Record top-1 and top-5 ImageNet predictions for each image.
+\item Extract penultimate/convolutional feature vectors.
+\item Compare PCA, t-SNE, and UMAP projections.
+\item Discuss the distinction between object identity, category identity, and material composition.
+\end{enumerate}
+
+\section{Dataset and Experimental Setup}
+\subsection{Dataset Description}
+The dataset contains 31 images. The folder name is used as the true campus category. Table~\ref{tab:dataset} summarizes the class distribution.
+
+\begin{table}[H]
+\centering
+\caption{Campus waste dataset distribution}
+\label{tab:dataset}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Ground-truth category} & \textbf{Images} & \textbf{Percentage} \\
+\midrule
+Plastic & 10 & 32.26\% \\
+Paper/cardboard & 5 & 16.13\% \\
+Food/organic & 5 & 16.13\% \\
+Metal/glass & 6 & 19.35\% \\
+General/non-recyclable & 5 & 16.13\% \\
+\midrule
+\textbf{Total} & \textbf{31} & \textbf{100.00\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The collection is suitable for a small baseline demonstration, but it is not large enough for a reliable estimate of generalization. The plastic category is also overrepresented relative to the other four categories.
+
+\subsection{Models and Preprocessing}
+The ten models are VGG16, VGG19, ResNet50, ResNet101V2, InceptionV3, Xception, MobileNet, MobileNetV2, DenseNet121, and EfficientNetB0. All convolutional backbones use \texttt{weights="imagenet"} and model-specific Keras preprocessing. VGG, ResNet, MobileNet, DenseNet, and EfficientNet use 224$\times$224 inputs, whereas InceptionV3 and Xception use 299$\times$299 inputs.
+
+For feature extraction, \texttt{include\_top=False} and global average pooling are used. The resulting dimensions are 512 for VGG16/VGG19, 1024 for DenseNet121/MobileNet, 1280 for MobileNetV2/EfficientNetB0, and 2048 for the ResNet, InceptionV3, and Xception feature backbones.
+
+\subsection{Projection Methods}
+\begin{itemize}[leftmargin=*]
+\item \textbf{PCA} performs linear variance maximization. It is fast and interpretable but may not reveal nonlinear category structure.
+\item \textbf{t-SNE} preserves local neighborhoods and can reveal clusters, but its axes have no direct meaning and distances between distant clusters should not be interpreted quantitatively.
+\item \textbf{UMAP} attempts to preserve local neighborhood structure and some global topology. This experiment uses 15 neighbors and \texttt{min\_dist=0.1}.
+\end{itemize}
+
+Before projection, feature dimensions are standardized using \texttt{StandardScaler}. t-SNE uses perplexity $\min(30,(n-1)/3)=10$ for 31 images.
+
+\section{Experimental Results}
+\subsection{Model Run Summary}
+Table~\ref{tab:models} reproduces the run metadata. It records feature dimensions and the variance captured in the first two PCA components.
+
+\begin{table}[H]
+\centering
+\caption{Model feature dimensions and PCA variance}
+\label{tab:models}
+\begin{tabular}{lrrccc}
+\toprule
+\textbf{Model} & \textbf{Input} & \textbf{Feature dim.} & \textbf{PC1} & \textbf{PC2} & \textbf{PC1+PC2} \\
+\midrule
+VGG16 & 224 & 512 & 17.34\% & 8.46\% & 25.80\% \\
+VGG19 & 224 & 512 & 14.59\% & 8.91\% & 23.50\% \\
+ResNet50 & 224 & 2048 & 9.11\% & 8.93\% & 18.04\% \\
+ResNet101V2 & 224 & 2048 & 9.70\% & 7.54\% & 17.24\% \\
+InceptionV3 & 299 & 2048 & 9.42\% & 6.95\% & 16.37\% \\
+Xception & 299 & 2048 & 9.48\% & 7.41\% & 16.89\% \\
+MobileNet & 224 & 1024 & 8.57\% & 7.42\% & 15.99\% \\
+MobileNetV2 & 224 & 1280 & 9.36\% & 7.36\% & 16.72\% \\
+DenseNet121 & 224 & 1024 & 14.49\% & 8.54\% & 23.03\% \\
+EfficientNetB0 & 224 & 1280 & 9.98\% & 7.42\% & 17.39\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Top-1 and Top-5 Prediction Results}
+The CSV files contain the ImageNet class ID, human-readable label, and confidence score for ranks 1--5. Thus, the project files support \emph{top-N ImageNet object recognition}, not a direct waste-class metric.
+
+For example, DenseNet121 predicted several plastic images as \texttt{plastic\_bag}, and some as \texttt{water\_bottle} or \texttt{syringe}; it also produced unrelated labels such as \texttt{shovel}, \texttt{pinwheel}, and \texttt{thunder\_snake}. The strongest response in the sample was 0.998 for one plastic-bag image, but strong confidence does not imply that the model understands waste segregation. The same model's paper/cardboard images often produced plastic-bag, mushroom, dwelling, or towel-like labels. Similar patterns are visible across all ten prediction CSVs.
+
+\begin{table}[H]
+\centering
+\caption{Illustrative DenseNet121 top-1 outputs}
+\label{tab:predictions}
+\begin{tabular}{p{4.2cm}p{3.5cm}p{3.5cm}r}
+\toprule
+\textbf{Campus category} & \textbf{Image} & \textbf{Top-1 ImageNet label} & \textbf{Score} \\
+\midrule
+Plastic & ply3.jpeg & plastic bag & 0.9978 \\
+Plastic & poly6.jpeg & water bottle & 0.7851 \\
+Plastic & poly10.jpeg & stinkhorn & 0.1585 \\
+Plastic & poly8.jpeg & pinwheel & 0.6369 \\
+Paper/cardboard & paper1.jpeg & plastic bag & 0.5133 \\
+Food/organic & og1.jpeg & common iguana & 0.2390 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Top-1 accuracy:} no campus-waste top-1 accuracy can be calculated without a documented, unambiguous mapping from ImageNet labels to the five campus categories. \textbf{Top-5 accuracy:} similarly, a waste top-5 value requires a mapping and a rule for whether an object label or a material category is considered correct.
+
+\subsection{Cross-Model Visual Recognition}
+Across the ten models, object-like predictions such as \texttt{plastic\_bag}, \texttt{water\_bottle}, \texttt{plastic\_bag}, \texttt{syringe}, \texttt{paper\_towel}, and \texttt{packet} occur for some images. Plastic was often the easiest category to recognize as an object-level concept because a few plastic containers and bags resemble known ImageNet objects. Paper/cardboard, food/organic, metal/glass, and general/non-recyclable objects were harder because ImageNet labels are object-specific rather than disposal-specific.
+
+Metal/glass images often received labels from unrelated animal or hardware classes, while food/organic waste was sometimes confused with harmless food, fungi, or insects. These results indicate visually grounded recognition but not reliable waste sorting.
+
+\subsection{Feature Embeddings}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{densenet121_pca.png}
+\caption{DenseNet121 PCA projection. The first two components explain 23.03\% of standardized feature variance.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{densenet121_tsne.png}
+\caption{DenseNet121 t-SNE projection using perplexity 10.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{densenet121_umap.png}
+\caption{DenseNet121 UMAP projection using 15 neighbors and \texttt{min\_dist=0.1}.}
+\end{figure}
+
+The plots do not show one clearly separated waste class in every model or projection. The five colors overlap substantially, especially in PCA and UMAP. t-SNE occasionally produces apparent small neighborhoods, but these should be interpreted cautiously because t-SNE emphasizes local similarity and the sample is very small.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{contact_pca.png}
+\caption{PCA comparison for all ten models.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{contact_tsne.png}
+\caption{t-SNE comparison for all ten models.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{contact_umap.png}
+\caption{UMAP comparison for all ten models.}
+\end{figure}
+
+The VGG16 and DenseNet121 PCA plots have the largest reported first-two-component variance (25.80\% and 23.03\%, respectively). However, high PCA variance does not by itself demonstrate stronger waste classification; PCA preserves global variance and can be dominated by lighting, background, shape, or object identity.
+
+\section{Critical Analysis and Discussion}
+\subsection{Effectiveness of the Models}
+The models can recognize many familiar object concepts, but they do not directly predict disposal categories. Plastic containers and bags are relatively easier because some ImageNet classes encode them explicitly. Paper, cardboard, food residue, mixed metal/glass, and general trash are much less represented or too broad for object-level ImageNet labels. The data set is also too small to estimate per-category accuracy.
+
+\subsection{Water Bottle versus Plastic Waste}
+A water-bottle prediction should be considered \emph{correct at the object-recognition level} but incomplete for waste management. The image is likely plastic or another bottle material, while ``water bottle'' describes a likely object rather than the disposal material. For automated segregation, the system needs an explicitly supervised waste category or a defensible semantic mapping. If the rule is ``the item is accepted into a plastic bin,'' a prediction of ``water bottle'' can be considered useful only if the system verifies or assumes bottle composition. If the system must name the material, it is insufficient.
+
+\subsection{Different Features within the Same Category}
+Objects from the same campus category can look very different. Plastic, for example, includes bags, bottles, wrappers, and transparent or colored items. Size, viewing angle, deformation, lighting, shadows, background, and partial occlusion also alter extracted features. In addition, ImageNet features are tuned to object and scene appearance, not to the waste-management label assigned by the campus dataset.
+
+\subsection{Similar Features across Categories}
+Different categories can also share features. Crumpled paper and crumpled plastic bags share thin, folded, irregular shapes; glass and metal containers share reflective surfaces and rigid structures; food waste and general organic debris share soil and nonuniform texture. The feature extractor may also focus on the background, bin area, or hand holding the object, causing unrelated categories to become visually similar in representation space.
+
+\subsection{Appearance versus Material Composition}
+Visual appearance is essential for an image-based system, but it is not identical to material composition. Appearance can indicate likely shape and object type, while material composition requires texture, transparency, reflectance, spectral information, or an external sensor. A CNN trained only on RGB images cannot reliably distinguish plastic from glass if they look similar, or contaminated from clean recyclables. Material-aware transfer therefore requires task-specific training and, where necessary, multimodal sensing.
+
+\subsection{Top-5 Accuracy and Automated Segregation}
+A high top-5 accuracy with poor top-1 accuracy usually means that the correct object or waste-related concept is present in the ranked list but not first. It may be useful for review or human confirmation. It is not generally sufficient for a fully automatic bin decision: unknown, mixed, or contaminated items may remain and the system would need calibrated confidence thresholds and safe fallback behavior. Top-5 alone does not identify the physically correct bin.
+
+\subsection{Different Accuracy and Feature Representations}
+Two models can reach similar ImageNet or waste accuracy while learning different intermediate features. Different architectures, receptive fields, training paths, and objective optimization can encode the same semantic decision through different dimensions. Conversely, two embedding spaces can look visually different under PCA/t-SNE/UMAP while containing similar discriminative information.
+
+\subsection{Dimensionality Reduction and Classification}
+PCA provides a linear global summary and preserves variance, t-SNE preserves local neighborhoods, and UMAP retains a mixture of local and broader manifold structure. For this sample, none is conclusively superior. PCA is the most reproducible and interpretable, but t-SNE or UMAP can expose visually meaningful local clusters. Visual separation does not prove good classification: a projection can separate by background, lighting, or object identity while a waste classifier would still fail on held-out images.
+
+\subsection{Clean versus Contaminated Recyclables}
+ImageNet models cannot reliably distinguish clean from contaminated recyclable material because the ImageNet training objective does not explicitly include waste cleanliness. Visual cues such as residue, stains, liquids, and labels may be weak or ambiguous. Mixed waste, crushed containers, bags inside bins, reflections, and occlusion further reduce reliability. A sensor or a domain-specific dataset would be required for contamination-aware decisions.
+
+\subsection{Domain Gap and Limitations}
+ImageNet is composed largely of centered objects with relatively clean backgrounds, while campus waste images contain clutter, variable distance, poor lighting, motion blur, partial views, and real disposal contexts. That domain gap explains why strong ImageNet object performance does not translate directly to strong waste sorting. The model class set is also based on object identity, not disposal policy.
+
+Additional limitations include:
+\begin{itemize}[leftmargin=*]
+\item Only 31 images are available; five categories are underrepresented.
+\item Several classes have only five examples.
+\item There is no test-train split because this is a feature/Prediction baseline.
+\item ImageNet pretraining does not include a campus-waste fine-tuning stage.
+\item Embedding plots depend on random seeds and projection hyperparameters.
+\item The original image quality and capture conditions vary.
+\end{itemize}
+
+\subsection{Architecture versus Dataset and Task Differences}
+If a pretrained model cannot reliably classify campus waste, this does not necessarily mean that the CNN architecture is unsuitable. The more direct causes can include dataset size, class imbalance, label ambiguity, the lack of task-specific training, and differences between ImageNet and campus-waste domains. The CNN may still extract useful low-level and object-level features. A suitable next step is fine-tuning on a larger waste dataset with clean labels and a representative test split.
+
+\section{Conclusion and Recommendations}
+The experiment demonstrates that ImageNet-pretrained CNNs provide useful generic visual features but do not solve campus waste classification out of the box. The prediction head reports object concepts and may incidentally recognize plastic bags or bottles; it cannot infer disposal correctness, material composition, or contamination reliably. The embedding plots show partial, nonlinear structure but substantial overlap among the five categories.
+
+Recommended improvements are:
+\begin{enumerate}[leftmargin=*]
+\item Collect at least 50--100 images per category, from diverse campus locations.
+\item Separate data by location or capture session to avoid hidden duplication.
+\item Add train/validation/test splits and test-time augmentation.
+\item Fine-tune the final blocks of one or more pretrained backbones.
+\item Use class-balanced loss or oversampling for minority categories.
+\item Add contamination and mixed-material labels if operationally needed.
+\item Evaluate macro F1, per-class precision/recall, confusion matrices, and calibrated confidence.
+\item Compare PCA, t-SNE, UMAP quantitatively using class separability metrics rather than visual inspection alone.
+\end{enumerate}
+
+\section{Reproducibility}
+\subsection{Execution}
+Create and activate a Python environment, install dependencies from \texttt{requirements.txt}, and run:
+\begin{lstlisting}
+python -m src.main --data_dir dataset --output_dir results
+\end{lstlisting}
+The experiment downloads pretrained ImageNet weights on the first run and therefore requires internet access for that setup stage.
+
+\subsection{Source-Code Structure}
+\begin{longtable}{p{5.2cm}p{9.2cm}}
+\toprule
+\textbf{File} & \textbf{Purpose} \\
+\midrule
+\texttt{src/config.py} & Registers the ten models, input sizes, preprocessing functions, and waste class names. \\
+\texttt{src/dataset.py} & Discovers images and creates the dataset summary. \\
+\texttt{src/models.py} & Builds classification and feature-extraction backbones. \\
+\texttt{src/predictions.py} & Generates ImageNet top-1/top-5 prediction CSV files. \\
+\texttt{src/feature\_extraction.py} & Extracts penultimate global-average-pooled vectors. \\
+\texttt{src/visualization.py} & Standardizes features and creates PCA, t-SNE, and UMAP plots. \\
+\texttt{src/evaluation.py} & Aggregates model run metadata. \\
+\texttt{src/main.py} & Runs the complete experiment. \\
+\bottomrule
+\end{longtable}
+
+\appendix
+\section{Prediction and Feature Artifacts}
+The generated outputs are:
+\begin{itemize}[leftmargin=*]
+\item \texttt{results/predictions/<model>\_top5\_predictions.csv}: ten CSV files.
+\item \texttt{results/features/<model>\_features.npz}: ten feature archives.
+\item \texttt{results/plots/<model>\_<pca|tsne|umap>.png}: thirty embedding plots.
+\item \texttt{results/tables/dataset\_summary.csv}: dataset distribution.
+\item \texttt{results/tables/model\_run\_summary.csv}: model dimensions and PCA variance.
+\end{itemize}
+
+\section{Embedding Interpretation Checklist}
+\begin{enumerate}[leftmargin=*]
+\item Check whether class separation exists across independent runs.
+\item Compare PCA variance with category separation.
+\item Use held-out or stratified quantitative metrics before interpreting clusters.
+\item Inspect whether background or lighting clusters explain apparent separation.
+\item Avoid interpreting t-SNE/UMAP axis positions or inter-cluster distances as physical quantities.
+\end{enumerate}
+
+\end{document}
